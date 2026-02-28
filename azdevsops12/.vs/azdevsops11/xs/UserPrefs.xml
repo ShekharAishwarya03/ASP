@@ -1,0 +1,34 @@
+﻿<Properties StartupConfiguration="{E52912B0-B348-49A7-9AB9-B9FB2C4C5081}|Default">
+  <MonoDevelop.Ide.Workbench ActiveDocument="azdevsops11/Pages/Index.cshtml">
+    <FloatingWindows>
+      <FloatingWindow WindowId="1" X="460" Y="1554" Width="1155" Height="781">
+        <Files>
+          <File FileName="azdevsops11/Pages/Index.cshtml" Line="8" Column="51" />
+        </Files>
+      </FloatingWindow>
+    </FloatingWindows>
+    <Pads>
+      <Pad Id="ProjectPad">
+        <State name="__root__">
+          <Node name="azdevsops11" expanded="True">
+            <Node name="azdevsops11">
+              <Node name="Dependencies" expanded="True">
+                <Node name="FrameworkReferences" expanded="True" />
+              </Node>
+              <Node name="Pages" expanded="True">
+                <Node name="Index.cshtml" selected="True" />
+              </Node>
+            </Node>
+          </Node>
+        </State>
+      </Pad>
+    </Pads>
+  </MonoDevelop.Ide.Workbench>
+  <MonoDevelop.Ide.Workspace ActiveConfiguration="Debug" />
+  <MonoDevelop.Ide.DebuggingService.Breakpoints>
+    <BreakpointStore />
+  </MonoDevelop.Ide.DebuggingService.Breakpoints>
+  <MonoDevelop.Ide.DebuggingService.PinnedWatches />
+  <MonoDevelop.Ide.ItemProperties.azdevsops11 PreferredExecutionTarget="/Applications/Google Chrome.app" />
+  <MultiItemStartupConfigurations />
+</Properties>
