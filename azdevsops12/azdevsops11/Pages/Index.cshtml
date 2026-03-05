@@ -6,6 +6,342 @@
 
 <div class="text-center">
     <h1 class="display-3">AISHWARYA SHEKHAR </h1>
+    <!DOCTYPE html>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>India Political Map - Zoom, Pan & Notes</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1a3c5e;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 0 8px 8px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background: #2c5282;
+      color: white;
+    }
+
+    button:hover {
+      background: #2a4365;
+    }
+
+    #map-wrapper {
+      position: relative;
+      width: 100%;
+      height: 75vh;
+      min-height: 500px;
+      max-height: 800px;
+      overflow: hidden;
+      background: #e6f0fa;
+      border: 2px solid #b3d4fc;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      touch-action: none;
+    }
+
+    #map-container {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+      transition: transform 0.05s ease-out;
+    }
+
+    #india-map {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+
+    .note {
+      position: absolute;
+      width: 220px;
+      min-height: 100px;
+      background: #fffef0;
+      border: 2px solid #f4d03f;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      padding: 10px;
+      cursor: move;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      resize: both;
+      overflow: auto;
+      z-index: 10;
+      transform-origin: top left;
+      will-change: transform;
+    }
+
+    .note-header {
+      background: #f4d03f;
+      padding: 6px 10px;
+      margin: -10px -10px 8px -10px;
+      border-radius: 6px 6px 0 0;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: move;
+    }
+
+    .note-header button {
+      background: #e74c3c;
+      padding: 4px 10px;
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .note-header button:hover {
+      background: #c0392b;
+    }
+
+    .note textarea {
+      width: 100%;
+      min-height: 70px;
+      border: none;
+      resize: none;
+      font-size: 14px;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .note.yellow    { border-color: #f4d03f; }
+    .note.yellow .note-header    { background: #f4d03f; }
+    .note.green     { border-color: #27ae60; }
+    .note.green .note-header     { background: #27ae60; }
+    .note.blue      { border-color: #2980b9; }
+    .note.blue .note-header      { background: #2980b9; }
+    .note.pink      { border-color: #e84393; }
+    .note.pink .note-header      { background: #e84393; }
+
+    #zoom-level {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(0,0,0,0.6);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>India Political Map – Zoom, Pan & Sticky Notes</h1>
+
+  <div class="controls">
+    <button onclick="addNote('yellow')">Yellow Note</button>
+    <button onclick="addNote('green')">Green Note</button>
+    <button onclick="addNote('blue')">Blue Note</button>
+    <button onclick="addNote('pink')">Pink Note</button>
+    <button onclick="resetView()" style="background:#7f8c8d;">Reset View</button>
+    <button onclick="clearAllNotes()" style="background:#c0392b;">Clear Notes</button>
+  </div>
+
+  <div id="map-wrapper">
+    <div id="map-container">
+      <!-- Updated working SVG URL -->
+      <img id="india-map" 
+           src="https://upload.wikimedia.org/wikipedia/commons/b/b8/Political_map_of_India_EN.svg" 
+           alt="Political Map of India">
+    </div>
+    <div id="zoom-level">100%</div>
+  </div>
+</div>
+
+<script>
+// =========================================
+//  Zoom + Pan + Notes
+// =========================================
+
+const wrapper = document.getElementById('map-wrapper');
+const container = document.getElementById('map-container');
+const zoomDisplay = document.getElementById('zoom-level');
+
+let scale = 1;
+let originX = 0;
+let originY = 0;
+let isDragging = false;
+let startX, startY;
+
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 8;
+const ZOOM_SENSITIVITY = 0.15;
+
+// ─── Pan (drag map) ────────────────────────────────
+wrapper.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  if (e.target.closest('.note')) return;
+
+  isDragging = true;
+  startX = e.clientX - originX;
+  startY = e.clientY - originY;
+  wrapper.style.cursor = 'grabbing';
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  originX = e.clientX - startX;
+  originY = e.clientY - startY;
+  applyTransform();
+});
+
+document.addEventListener('mouseup', () => { isDragging = false; wrapper.style.cursor = 'default'; });
+document.addEventListener('mouseleave', () => { isDragging = false; wrapper.style.cursor = 'default'; });
+
+// ─── Zoom (wheel) ────────────────────────────
+wrapper.addEventListener('wheel', (e) => {
+  e.preventDefault();
+
+  const rect = wrapper.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+
+  const delta = e.deltaY < 0 ? 1 : -1;
+  const zoomFactor = 1 + delta * ZOOM_SENSITIVITY;
+
+  const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * zoomFactor));
+
+  const scaleChange = newScale / scale;
+  originX = mouseX - (mouseX - originX) * scaleChange;
+  originY = mouseY - (mouseY - originY) * scaleChange;
+
+  scale = newScale;
+  applyTransform();
+});
+
+// ─── Apply transform ─────────────
+function applyTransform() {
+  container.style.transform = `translate(${originX}px, ${originY}px) scale(${scale})`;
+  zoomDisplay.textContent = `${Math.round(scale * 100)}%`;
+
+  document.querySelectorAll('.note').forEach(note => {
+    note.style.transform = `scale(${1 / scale})`;
+  });
+}
+
+// ─── Reset ───────────────────────────────────────
+function resetView() {
+  scale = 1;
+  originX = 0;
+  originY = 0;
+  applyTransform();
+}
+
+// ─── Note creation ─────────────────────────────
+let noteId = 0;
+
+function addNote(color = 'yellow') {
+  noteId++;
+
+  const rect = wrapper.getBoundingClientRect();
+  const x = (rect.width / 2 - 110) + (Math.random() * 200 - 100);
+  const y = (rect.height / 2 - 80) + (Math.random() * 160 - 80);
+
+  const mapX = (x - originX) / scale;
+  const mapY = (y - originY) / scale;
+
+  const note = document.createElement('div');
+  note.className = `note ${color}`;
+  note.id = `note-${noteId}`;
+  note.style.left = mapX + 'px';
+  note.style.top  = mapY + 'px';
+  note.style.transform = `scale(${1 / scale})`;
+
+  note.innerHTML = `
+    <div class="note-header" onmousedown="startNoteDrag(event, this.parentElement)">
+      Note #${noteId}
+      <button onclick="this.closest('.note').remove()">×</button>
+    </div>
+    <textarea placeholder="Write your note here..."></textarea>
+  `;
+
+  container.appendChild(note);
+}
+
+function startNoteDrag(e, element) {
+  if (e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA') return;
+  e.preventDefault();
+
+  let shiftX = e.clientX - element.getBoundingClientRect().left;
+  let shiftY = e.clientY - element.getBoundingClientRect().top;
+
+  function moveAt(pageX, pageY) {
+    const rect = wrapper.getBoundingClientRect();
+    let newLeft = (pageX - shiftX - rect.left - originX) / scale;
+    let newTop  = (pageY - shiftY - rect.top - originY) / scale;
+
+    element.style.left = newLeft + 'px';
+    element.style.top  = newTop + 'px';
+  }
+
+  function onMouseMove(e) {
+    moveAt(e.clientX, e.clientY);
+  }
+
+  function onMouseUp() {
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+  }
+
+  document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mouseup', onMouseUp);
+}
+
+function clearAllNotes() {
+  if (!confirm("Delete all notes?")) return;
+  document.querySelectorAll('.note').forEach(n => n.remove());
+}
+
+// Double-click to add note
+wrapper.addEventListener('dblclick', (e) => {
+  if (e.target.closest('.note') || e.target.tagName === 'BUTTON') return;
+
+  const rect = wrapper.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+
+  const mapX = (clickX - originX) / scale;
+  const mapY = (clickY - originY) / scale;
+
+  addNote('yellow');
+  const newNote = container.lastElementChild;
+  newNote.style.left = mapX - 110 + 'px';
+  newNote.style.top  = mapY - 50 + 'px';
+});
+
+</script>
     <p>Learn about <a href="https://docs.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
 </div>
 
